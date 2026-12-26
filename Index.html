@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#05080d">
+<title>B.O.B.</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:radial-gradient(ellipse at center,#101a25,#030508 75%);
+ color:#fff;font-family:Arial,sans-serif;min-height:100vh;
+ display:flex;justify-content:center;align-items:center;
+}
+main{width:100%;max-width:520px;padding:22px}
+header{text-align:center;margin-top:12px}
+h1{font-size:38px;letter-spacing:12px;color:#ffd900;
+ text-shadow:0 0 18px #ffbd00;margin-bottom:8px}
+.sub{font-size:10px;letter-spacing:4px;color:#b99b32}
+.visual{height:310px;position:relative;margin:15px auto}
+canvas{width:100%;height:100%}
+.status{text-align:center;color:#ffdc42;font-size:11px;letter-spacing:3px}
+#chat{
+ height:170px;overflow:auto;margin:22px 0;
+ background:#0b1119cc;border:1px solid #69551b;
+ border-radius:14px;padding:14px;
+ box-shadow:0 0 20px #d49c1720;
+}
+.msg{margin:10px 0;font-size:14px;line-height:1.5}
+.bot{color:#ffd84b}.user{color:#fff}
+.controls{display:flex;gap:8px}
+input{
+ flex:1;min-width:0;background:#101721;color:white;
+ border:1px solid #8e741e;border-radius:10px;padding:14px;
+}
+button{
+ background:#e9bd16;color:#151000;border:0;
+ border-radius:10px;padding:12px;font-weight:bold;
+}
+#mic{display:block;margin:13px auto;background:#4b3b0b;color:#ffe16a}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>B.O.B.</h1>
+<div class="sub">BASIC OPERATIONAL BRAIN</div>
+</header>
+
+<div class="visual"><canvas id="sphere"></canvas></div>
+<div class="status">◆ SYSTEM ONLINE ◆</div>
+
+<div id="chat">
+<div class="msg bot">B.O.B. : Bonjour. Systèmes en ligne. Enfin, quelqu'un qui sait allumer un ordinateur.</div>
+</div>
+
+<div class="controls">
+<input id="message" placeholder="Donne-moi un ordre...">
+<button onclick="send()">ENVOYER</button>
+</div>
+<button id="mic" onclick="speak()">⚡ PARLER</button>
+</main>
+
+<script>
+const canvas=document.getElementById("sphere");
+const ctx=canvas.getContext("2d");
+let w,h,angle=0;
+function resize(){
+ const r=canvas.getBoundingClientRect();
+ const d=Math.min(devicePixelRatio||1,2);
+ canvas.width=r.width*d;
+ canvas.height=r.height*d;
+ w=r.width;h=r.height;
+ ctx.setTransform(d,0,0,d,0,0);
+}
+new ResizeObserver(resize).observe(canvas);
+resize();
+
+function draw(){
+ ctx.clearRect(0,0,w,h);
+ const cx=w/2,cy=h/2,R=Math.min(w,h)*.34;
+ angle+=.006;
+
+ // halo
+ let glow=ctx.createRadialGradient(cx,cy,5,cx,cy,R*1.6);
+ glow.addColorStop(0,"#ffdf4820");
+ glow.addColorStop(1,"#ffb00000");
+ ctx.fillStyle=glow;
+ ctx.fillRect(0,0,w,h);
+
+ // orbital rings
+ for(let k=0;k<3;k++){
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(angle*(k%2? -1:1)+k);
+  ctx.scale(1,k===1?.36:.7);
+  ctx.beginPath();
+  ctx.ellipse(0,0,R*1.5,R*1.5,0,0,Math.PI*2);
+  ctx.strokeStyle="#ffc92888";
+  ctx.lineWidth=1;
+  ctx.shadowBlur=12;ctx.shadowColor="#ffc000";
+  ctx.stroke();
+  ctx.restore();
+ }
+
+ // spherical network
+ const pts=[];
+ const count=360;
+ for(let i=0;i<count;i++){
+  const y=1-(i/(count-1))*2;
+  const radius=Math.sqrt(1-y*y);
+  const a=i*2.399+angle;
+  const x=Math.cos(a)*radius;
+  const z=Math.sin(a)*radius;
+  const depth=z*.55+1;
+  pts.push({
+   x:cx+x*R,y:cy+y*R,
+   z,depth
+  });
+ }
+ for(let i=0;i<count;i++){
+  const p=pts[i];
+  for(let j=i+1;j<Math.min(i+5,count);j++){
+   const q=pts[j];
+   const dist=Math.hypot(p.x-q.x,p.y-q.y);
+   if(dist<24){
+    ctx.beginPath();
+    ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+    ctx.strokeStyle=`rgba(255,195,30,${.22*p.depth})`;
+    ctx.lineWidth=.7;ctx.stroke();
+   }
+  }
+ }
+ pts.forEach((p,i)=>{
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,1+p.depth*.7,0,Math.PI*2);
+  ctx.fillStyle="#ffdb52";
+  ctx.shadowBlur=8;ctx.shadowColor="#ffbd00";
+  ctx.fill();
+ });
+ // bright core
+ let core=ctx.createRadialGradient(cx,cy,0,cx,cy,R*.48);
+ core.addColorStop(0,"#fffde0");
+ core.addColorStop(.12,"#ffe96b");
+ core.addColorStop(.4,"#e8a80088");
+ core.addColorStop(1,"#e8a80000");
+ ctx.fillStyle=core;
+ ctx.beginPath();ctx.arc(cx,cy,R*.48,0,Math.PI*2);ctx.fill();
+ ctx.shadowBlur=0;
+ requestAnimationFrame(draw);
+}
+draw();
+
+const chat=document.getElementById("chat");
+function add(t,c){
+ const d=document.createElement("div");
+ d.className="msg "+c;d.textContent=t;
+ chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+}
+function send(){
+ const i=document.getElementById("message");
+ const v=i.value.trim();if(!v)return;
+ add("TOI : "+v,"user");i.value="";
+ add("B.O.B. : Message reçu. Mon intelligence artificielle n'est pas encore connectée.","bot");
+}
+function speak(){
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){alert("Reconnaissance vocale indisponible.");return;}
+ const r=new R();r.lang="fr-FR";
+ r.onresult=e=>{
+ document.getElementById("message").value=e.results[0][0].transcript;
+ send();
+ };r.start();
+}
+</script>
+</body>
+</html>
